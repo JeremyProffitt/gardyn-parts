@@ -30,7 +30,7 @@ module seats() {
                    wall_thickness_mm+j*(wall_thickness_mm+slot_depth_mm)+object_clearance_mm,
                    wall_thickness_mm]) children();
 }
-// Curved seats run along X. The lowest tangent is at the 4 mm floor.
+// Stepped V2 negatives run along X. The lowest tangent is at the 4 mm floor.
 module slots() {
     seats() gardyn_v2_clearance();
 }
@@ -38,7 +38,7 @@ module slots() {
 module assembly() {
     difference() { body(); slots(); }
 }
-// Preview only. Full envelopes extend half a diameter above the tray.
+// Preview only. Actual V2 lids extend half a diameter above the tray.
 module assembly_colored() {
     color("DimGray") assembly();
     color("SteelBlue") seats() gardyn_v2();

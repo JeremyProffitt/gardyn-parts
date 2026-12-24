@@ -36,25 +36,40 @@ wall_thickness_mm = 4;
 // Standard slip-fit clearance around real-world objects (per face).
 object_clearance_mm = 1;
 
-// Nominal envelope from gardyn-cap-v2.scad, axis along X, origin at box minimum.
-gardyn_v2_dia_mm = 56.3;
-gardyn_v2_h_mm = 14;
+// Sideways V2, from gardyn-cap-v2.scad. X follows the original cap Z.
+// Each band is [start, length, diameter] in mm, measured from the closed face.
+v2_back_mm = [0,4,54.2];
+v2_lip_mm = [4,2,56.3];
+v2_rim_mm = [6,8,51.7];
+gardyn_v2_dia_mm = v2_lip_mm[2];
+gardyn_v2_h_mm = v2_rim_mm[0]+v2_rim_mm[1];
+v2_tab_radius_mm = 6;
+v2_scallop_radius_mm = gardyn_v2_dia_mm*0.6;
+v2_scallop_start_mm = 9;
+
+// Real seated part for visual checks. The crossbar lies along Y.
 module gardyn_v2() {
     translate([0,gardyn_v2_dia_mm/2,gardyn_v2_dia_mm/2])
-        rotate([0,90,0]) cylinder(d=gardyn_v2_dia_mm,h=gardyn_v2_h_mm,$fn=128);
+        rotate([0,90,0]) import("../build/gardyn-cap-v2.stl");
 }
-// Horizontal ends of the 12 mm crossbar reach the flange width.
-gardyn_v2_tab_radius_mm = 6;
-// Radius and both flat faces get clearance c. The cap settles by c under
-// gravity. Extend the mouth past the crossbar ends for that seated position.
+
+// Negative of the outer V2 solids on edge. The open socket is swept clear
+// during vertical insertion. Each band extends c beyond both axial faces.
+// Lift the arc centers by c so the flange rests on the floor at half depth.
 module gardyn_v2_clearance(c=object_clearance_mm) {
-    radius_mm = gardyn_v2_dia_mm/2 + c;
-    width_mm = gardyn_v2_h_mm + 2*c;
-    relief_mm = gardyn_v2_tab_radius_mm + c;
-    translate([-c,gardyn_v2_dia_mm/2,gardyn_v2_dia_mm/2]) {
-        translate([0,0,c]) rotate([0,90,0])
-            cylinder(r=radius_mm,h=width_mm,$fn=256);
-        translate([0,-radius_mm,-relief_mm])
-            cube([width_mm,2*radius_mm,2*relief_mm]);
+    radius_mm = gardyn_v2_dia_mm/2;
+    span_mm = gardyn_v2_dia_mm+2*c;
+    translate([0,radius_mm,radius_mm]) difference() {
+        union() {
+            for (band=[v2_back_mm,v2_lip_mm,v2_rim_mm])
+                translate([band[0]-c,0,c]) rotate([0,90,0])
+                    cylinder(d=band[2]+2*c,h=band[1]+2*c,$fn=128);
+            // Rounded recesses for the two ends of the horizontal crossbar.
+            translate([v2_tab_radius_mm,0,0]) rotate([90,0,0])
+                cylinder(r=v2_tab_radius_mm+c,h=span_mm,center=true,$fn=64);
+        }
+        // V2 has a concave open rim. Shrink its bore to leave clearance.
+        translate([v2_scallop_start_mm+v2_scallop_radius_mm,0,0])
+            cylinder(r=v2_scallop_radius_mm-c,h=span_mm,center=true,$fn=128);
     }
 }
